@@ -34,6 +34,7 @@ public interface SolutionMapper {
 
     @Mapping(target = ".", source = "solution.solutionImplementation")
     @Mapping(target = "implementationResult", ignore = true)
+    @Mapping(target = "file", expression = "java(solution.getSolutionImplementation().getFile().toByteArray())")
     SolutionImplementation toSolutionImplementation(TaskOuterClass.Solution solution);
 
     default TaskOuterClass.Solution toSolution(Solution solution) {
@@ -54,6 +55,11 @@ public interface SolutionMapper {
     @Mapping(target = "solutionImplementation", source = ".")
     @Mapping(target = "solutionGraph", ignore = true)
     TaskOuterClass.Solution toSolutionImplementation(SolutionImplementation solution);
+
+    @Mapping(target = "file", ignore = true)
+    @Mapping(target = "implementationResultList", source = "implementationResult")
+    TaskOuterClass.SolutionImplementation toProtoImplementation(SolutionImplementation solution);
+
 
     List<TaskOuterClass.Solution> toSolutions(List<Solution> solution);
 }

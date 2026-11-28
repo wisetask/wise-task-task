@@ -2,6 +2,7 @@ package ru.leti.wise.task.task.model.solution;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -15,16 +16,17 @@ import java.util.UUID;
 @Table(name = "solution_implementation")
 @EqualsAndHashCode(callSuper = true)
 public class SolutionImplementation extends Solution {
-    private String code;
+    private byte[] file;
 
     @JdbcTypeCode(SqlTypes.JSON)
     private List<GraphResult> implementationResult;
 
     @Data
+    @AllArgsConstructor
     public static class GraphResult {
-        private UUID id;
-        private Double originalTimeResult;
-        private Double timeResult;
+        private String graphId;
+        private Long originalTimeResult;
+        private Long timeResult;
         private String originalResult;
         private String result;
     }

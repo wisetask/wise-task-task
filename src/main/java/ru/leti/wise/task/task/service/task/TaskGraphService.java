@@ -1,24 +1,25 @@
 package ru.leti.wise.task.task.service.task;
 
+import com.google.protobuf.ByteString;
 import io.grpc.Status;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.leti.wise.task.graph.GraphOuterClass;
-import ru.leti.wise.task.plugin.PluginOuterClass;
 import ru.leti.wise.task.task.TaskGrpc;
 import ru.leti.wise.task.task.TaskOuterClass;
 import ru.leti.wise.task.task.error.BusinessException;
 import ru.leti.wise.task.task.mapper.SolutionMapper;
+import ru.leti.wise.task.task.model.dto.PluginImplementationResult;
 import ru.leti.wise.task.task.model.solution.SolutionGraph;
-import ru.leti.wise.task.task.model.task.PluginType;
-import ru.leti.wise.task.task.model.task.TaskGraph;
-import ru.leti.wise.task.task.model.task.TaskType;
+import ru.leti.wise.task.task.model.solution.SolutionImplementation;
+import ru.leti.wise.task.task.model.task.*;
 import ru.leti.wise.task.task.repository.SolutionRepository;
 import ru.leti.wise.task.task.repository.TaskRepository;
 import ru.leti.wise.task.task.service.grpc.graph.GraphGrpcService;
 import ru.leti.wise.task.task.service.grpc.plugin.PluginGrpcService;
 
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Component
@@ -34,58 +35,12 @@ public class TaskGraphService {
     private final SolutionRepository solutionRepository;
     private final PluginGrpcService pluginGrpcService;
 
-    public TaskGrpc.SolveTaskResponse process(TaskGrpc.SolveTaskRequest request) {
-        if (!request.hasSolution()) {
-            throw new BusinessException(Status.INVALID_ARGUMENT, "В запросе отсутствует решение");
-        }
-        var solution = request.getSolution();
-        if (solution.hasSolutionGraph()) {
-            return processTaskGraph(solution);
-        } else if (solution.hasSolutionImplementation()) {
-            processTaskImplementation(solution);
-        }
-        throw new BusinessException(Status.INVALID_ARGUMENT, "Неизвестный тип задачи. Доступные типы задач: " +
-                TaskType.getStringTypes()
-        );
-        var graph = request.getSolution().getSolutionGraph().getGraph();
-        var authorId = request.getSolution().getAuthorId();
-        graph.toBuilder().setAuthorId(authorId).build();
-        HashMap<UUID, String> handWrittenAnswer = new HashMap<>();
-        var solutionGraph = request.getSolution().getSolutionGraph();
-        solutionGraph.getPluginStringResultList()
-                .stream()
-                .map(pluginStringInput -> handWrittenAnswer
-                        .put(UUID.fromString(pluginStringInput.getPluginId()), pluginStringInput.getHandWrittenAnswer()));
-
-        graphGrpcService.createGraph(graph);
-        var pluginResults = task.getCondition()
-                .stream()
-                .map(condition -> handWrittenAnswer.containsKey(condition.getPluginId())
-                        ? getPluginResult(condition, graph, task, handWrittenAnswer.get(condition.getPluginId()))
-                        : getPluginResult(condition, graph, task, ""))
-                .toList();
-
-        solution.setResult(pluginResults);
-        boolean isCorrect = true;
-        for (SolutionGraph.PluginResult pluginResult : solution.getResult()) {
-            if (!pluginResult.getIsCorrect()) {
-                isCorrect = false;
-                break;
-            }
-        }
-        solution.setIsCorrect(isCorrect);
-        solutionRepository.save(solution);
-        return TaskGrpc.SolveTaskResponse.newBuilder()
-                .setSolution(solutionMapper.toSolution(solution))
-                .build();
-    }
-
-    private TaskGrpc.SolveTaskResponse processTaskGraph(TaskOuterClass.Solution solution) {
+    public TaskGrpc.SolveTaskResponse process(TaskOuterClass.Solution solution) {
         SolutionGraph solutionEntity = solutionMapper.toSolutionGraph(solution);
         TaskGraph task = (TaskGraph) taskRepository.findById(solutionEntity.getTaskId())
                 .orElseThrow(() -> new BusinessException(
                         Status.NOT_FOUND,
-                        "Задача c id %s не существует".formatted(solution.getTaskId())));
+                        "Задача c id '%s' не существует".formatted(solution.getTaskId())));
         var graph = solution.getSolutionGraph().getGraph();
         var authorId = solution.getAuthorId();
         graph.toBuilder().setAuthorId(authorId).build();
@@ -100,14 +55,11 @@ public class TaskGraphService {
         solutionEntity.setResult(pluginResults);
         solutionEntity.setIsCorrect(isCorrect);
         solutionRepository.save(solutionEntity);
-        var solutionResponse = solutionMapper.toSolution(solutionEntity);
+        var solutionResponse = solutionMapper.toSolutionGraph(solutionEntity);
         return TaskGrpc.SolveTaskResponse.newBuilder()
                 .setSolution(solutionResponse).build();
     }
 
-    private void processTaskImplementation(TaskOuterClass.Solution solution) {
-
-    }
 
     private SolutionGraph.PluginResult getPluginResult(TaskGraph.PluginInfo pluginInfo,
                                                        GraphOuterClass.Graph graph) {

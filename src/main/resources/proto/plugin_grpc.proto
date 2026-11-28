@@ -90,7 +90,7 @@ message ExecutePluginOnGraphResponse {
 
 message CheckPluginImplementationRequest {
   string id = 1;
-  string file = 2;
+  bytes file = 2;
 }
 
 message CheckPluginImplementationResponse {

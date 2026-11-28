@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="solution-implementation-change-field-from-code-to-file" author="magofrays">
+        <sql>
+            ALTER TABLE IF EXISTS solution_implementation
+                DROP COLUMN IF EXISTS code,
+                ADD COLUMN IF NOT EXISTS file bytea;
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

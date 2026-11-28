@@ -2,7 +2,9 @@ package ru.leti.wise.task.task.logic;
 
 import io.grpc.Status;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import ru.leti.wise.task.plugin.PluginOuterClass;
 import ru.leti.wise.task.task.TaskGrpc.CreateTaskRequest;
 import ru.leti.wise.task.task.TaskGrpc.CreateTaskResponse;
@@ -18,6 +20,7 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class CreateTaskOperation {
@@ -27,8 +30,10 @@ public class CreateTaskOperation {
     private final GraphGrpcService graphGrpcService;
     private final PluginGrpcService pluginGrpcService;
 
+    @Transactional
     public CreateTaskResponse activate(CreateTaskRequest request) {
         var task = request.getTask();
+        log.info("User with id: '{}' creating task: '{}'", task.getAuthorId(), task.getName());
         if (task.hasTaskGraph()) {
             return createTaskGraph(task);
         } else if (task.hasTaskImplementation()) {
@@ -37,7 +42,6 @@ public class CreateTaskOperation {
         throw new BusinessException(Status.INVALID_ARGUMENT, "Неизвестный тип задачи. Доступные типы задач: " +
                 TaskType.getStringTypes()
         );
-
     }
 
     private CreateTaskResponse createTaskGraph(TaskOuterClass.Task task) {
@@ -56,7 +60,7 @@ public class CreateTaskOperation {
     }
 
     private CreateTaskResponse createTaskImplementation(TaskOuterClass.Task task) {
-        var taskImplement = task.getTaskImplementation();
+        var taskImplement = task.getTaskImplementation(); // TODO: добавление графов для задачи
         checkPlugins(List.of(taskImplement.getPluginId()), null);
         var taskEntity = taskMapper.toTaskImplementation(task);
         taskRepository.save(taskEntity);
@@ -73,10 +77,12 @@ public class CreateTaskOperation {
 
         pluginIds.forEach(pluginId -> {
                     if (pluginsMap.containsKey(pluginId)) {
+                        log.warn("Error while creating task. There is no plugin with id: '{}'", pluginId);
                         throw new BusinessException(Status.INVALID_ARGUMENT, "Плагин с id: %s не найден".formatted(pluginId));
                     }
                     var plugin = pluginsMap.get(pluginId);
                     if (graphType != null && !plugin.getGraphType().equals(graphType)) {
+                        log.warn("Error while creating taskGraph. There is no plugin with id: '{}'", pluginId);
                         throw new BusinessException(Status.INVALID_ARGUMENT,
                                 "Плагин c id: %s имеет не корректный тип графа".formatted(pluginId));
                     }

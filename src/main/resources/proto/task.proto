@@ -87,7 +87,7 @@ message PluginResult {
 }
 
 message SolutionImplementation {
-  string code = 1;
+  bytes file = 1;
   repeated ImplementationResult implementation_result = 2;
 }
 

@@ -7,7 +7,7 @@ plugins {
 
 group = 'ru.leti'
 
-version = '2.0.1'
+version = '2.1.1'
 java {
 	toolchain {
 		languageVersion = JavaLanguageVersion.of(25)
@@ -41,7 +41,7 @@ dependencies {
 	// Database
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-liquibase'
-	implementation 'org.postgresql:postgresql:42.7.14'
+	implementation 'org.postgresql:postgresql:42.7.15'
 
 	// Internal
 	implementation 'com.github.wisetask:wise-task-library:1.0.10'

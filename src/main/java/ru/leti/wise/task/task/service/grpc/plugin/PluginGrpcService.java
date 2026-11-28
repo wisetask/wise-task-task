@@ -1,5 +1,6 @@
 package ru.leti.wise.task.task.service.grpc.plugin;
 
+import com.google.protobuf.ByteString;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.leti.wise.task.graph.GraphOuterClass;
@@ -25,10 +26,10 @@ public class PluginGrpcService {
         return pluginService.executePluginOnGraph(request).getResult();
     }
 
-    public PluginOuterClass.ImplementationResult checkPluginImplementation(String implementationFile, String pluginId) {
+    public PluginOuterClass.ImplementationResult checkPluginImplementation(String pluginId, ByteString file) {
         var request = PluginGrpc.CheckPluginImplementationRequest.newBuilder()
                 .setId(pluginId)
-                .setFile(implementationFile)
+                .setFile(file)
                 .build();
         return pluginService.checkPluginImplementation(request).getImplementationResult();
     }

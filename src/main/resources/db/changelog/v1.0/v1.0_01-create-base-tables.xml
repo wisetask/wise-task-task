@@ -7,7 +7,7 @@
 
     <changeSet id="create-base-tables" author="magofrays">
         <sql>
-            CREATE TABLE IF NOT EXISTS catalog (
+            CREATE TABLE IF NOT EXISTS 'catalog' (
                 id uuid not null default gen_random_uuid(),
                 author_id uuid,
                 'catalog' varchar(255),
