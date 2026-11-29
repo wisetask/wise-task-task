@@ -15,6 +15,7 @@ import ru.leti.wise.task.task.model.task.TaskType;
 import ru.leti.wise.task.task.repository.TaskRepository;
 import ru.leti.wise.task.task.service.grpc.graph.GraphGrpcService;
 import ru.leti.wise.task.task.service.grpc.plugin.PluginGrpcService;
+import ru.leti.wise.task.task.validation.TaskValidator;
 
 import java.util.List;
 import java.util.function.Function;
@@ -29,11 +30,16 @@ public class CreateTaskOperation {
     private final TaskRepository taskRepository;
     private final GraphGrpcService graphGrpcService;
     private final PluginGrpcService pluginGrpcService;
+    private final TaskValidator taskValidator;
 
     @Transactional
     public CreateTaskResponse activate(CreateTaskRequest request) {
         var task = request.getTask();
         log.info("User with id: '{}' creating task: '{}'", task.getAuthorId(), task.getName());
+
+        taskValidator.checkFieldTask(task.getName());
+        taskValidator.checkFieldTask(task.getDescription());
+
         if (task.hasTaskGraph()) {
             return createTaskGraph(task);
         } else if (task.hasTaskImplementation()) {
