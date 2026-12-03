@@ -1,5 +1,6 @@
 package ru.leti.wise.task.task.mapper;
 
+import com.google.protobuf.Timestamp;
 import io.grpc.Status;
 import org.mapstruct.CollectionMappingStrategy;
 import org.mapstruct.Mapper;
@@ -11,6 +12,7 @@ import ru.leti.wise.task.task.model.solution.SolutionGraph;
 import ru.leti.wise.task.task.model.solution.SolutionImplementation;
 import ru.leti.wise.task.task.model.task.TaskType;
 
+import java.time.Instant;
 import java.util.List;
 
 @Mapper(componentModel = "spring",
@@ -62,4 +64,21 @@ public interface SolutionMapper {
 
 
     List<TaskOuterClass.Solution> toSolutions(List<Solution> solution);
+
+    default Timestamp map(Instant instant) {
+        if (instant == null) {
+            return null;
+        }
+        return Timestamp.newBuilder()
+                .setSeconds(instant.getEpochSecond())
+                .setNanos(instant.getNano())
+                .build();
+    }
+
+    default Instant map(Timestamp timestamp) {
+        if (timestamp == null) {
+            return null;
+        }
+        return Instant.ofEpochSecond(timestamp.getSeconds(), timestamp.getNanos());
+    }
 }

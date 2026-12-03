@@ -19,11 +19,11 @@ public class PluginGrpcService {
     private final PluginServiceGrpc.PluginServiceBlockingStub pluginService;
 
     public String checkPluginSolution(String pluginId, GraphOuterClass.Graph graph) {
-        var request = PluginGrpc.ExecutePluginOnGraphRequest.newBuilder()
-                .setGraph(graph)
+        var request = PluginGrpc.ExecutePluginOnGraphsRequest.newBuilder()
+                .addAllGraphs(List.of(graph))
                 .setPluginId(pluginId)
                 .build();
-        return pluginService.executePluginOnGraph(request).getResult();
+        return pluginService.executePluginOnGraph(request).getResultsList().getFirst();
     }
 
     public PluginOuterClass.ImplementationResult checkPluginImplementation(String pluginId, ByteString file) {

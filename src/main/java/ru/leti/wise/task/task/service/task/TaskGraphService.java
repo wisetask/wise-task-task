@@ -62,7 +62,7 @@ public class TaskGraphService {
 
 
     private SolutionGraph.PluginResult getPluginResult(TaskGraph.PluginInfo pluginInfo,
-                                                       GraphOuterClass.Graph graph) {
+                                                       GraphOuterClass.Graph graph) { // TODO: pluginType - GRAPH_NEW_GRAPH
         var response = pluginGrpcService.checkPluginSolution(String.valueOf(pluginInfo.getPluginId()), graph);
         var isCorrect = isCorrect(pluginInfo, response);
         return SolutionGraph.PluginResult.builder()

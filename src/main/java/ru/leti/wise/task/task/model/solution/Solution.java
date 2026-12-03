@@ -28,8 +28,4 @@ public class Solution {
     @Column(name = "created_at")
     @CreationTimestamp
     private Instant createdAt;
-
-    @Column(name = "updated_at")
-    @UpdateTimestamp
-    private Instant updatedAt;
 }

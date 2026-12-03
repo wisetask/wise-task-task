@@ -6,6 +6,8 @@
             http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
     <include file="v2.0_01-add-graph-type-to-task-graph.xml" relativeToChangelogFile="true"/>
     <include file="v2.0_02-add-created-at-and-updated-at.xml" relativeToChangelogFile="true"/>
-    <include file="v2.0_05-create_forbidden_words_table.xml", relativeToChangelogFile="true"/>
+    <include file="v2.0_03-graphs-for-task-implementation.xml" relativeToChangelogFile="true"/>
+    <include file="v2.0_04-solution-implementation.xml" relativeToChangelogFile="true"/>
+    <include file="v2.0_05-create_forbidden_words_table.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

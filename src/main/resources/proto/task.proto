@@ -4,8 +4,8 @@ package ru.leti.wise.task.task;
 
 import "graph.proto";
 import "plugin.proto";
+import "google/protobuf/timestamp.proto";
 
-// Task
 enum TaskType {
   GRAPH = 0;
   IMPLEMENTATION = 1;
@@ -23,6 +23,8 @@ message Task {
     TaskImplementation task_implementation = 8;
     TaskGraph task_graph = 9;
   }
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
 }
 
 message TaskImplementation {
@@ -59,9 +61,7 @@ enum PluginType {
   GRAPH_NEW_GRAPH = 2;
   GRAPH_STRING = 3;
 }
-//-----------------------------------------------------------
 
-// Solution
 message Solution {
   string id = 1;
   string task_id = 2;
@@ -71,6 +71,7 @@ message Solution {
     SolutionGraph solution_graph = 5;
     SolutionImplementation solution_implementation = 6;
   }
+  google.protobuf.Timestamp created_at = 7;
 }
 
 message SolutionGraph {
@@ -98,9 +99,7 @@ message ImplementationResult {
   string original_result = 4;
   string result = 5;
 }
-//-----------------------------------------------------------
 
-// Solution
 message Catalog {
   string id = 1;
   string name = 2;
@@ -108,4 +107,6 @@ message Catalog {
   string author_id = 4;
   repeated string student_ids = 5;
   repeated string task_ids = 6;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
 }
