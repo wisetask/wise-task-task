@@ -15,6 +15,7 @@ import ru.leti.wise.task.task.model.task.TaskImplementation;
 import ru.leti.wise.task.task.model.task.TaskType;
 import ru.leti.wise.task.task.repository.TaskRepository;
 import ru.leti.wise.task.task.service.grpc.graph.GraphGrpcService;
+import ru.leti.wise.task.task.validation.TaskValidator;
 
 import java.util.List;
 import java.util.UUID;
@@ -27,6 +28,7 @@ public class UpdateTaskOperation {
     private final GraphGrpcService graphGrpcService;
     private final CreateTaskOperation createTaskOperation;
     private final TaskMapper taskMapper;
+    private final TaskValidator taskValidator;
 
     public UpdateTaskResponse activate(UpdateTaskRequest request) {
         var task = request.getTask();
@@ -36,6 +38,10 @@ public class UpdateTaskOperation {
                         Status.NOT_FOUND,
                         "Задача c id %s не существует".formatted(taskId)
                 ));
+
+        taskValidator.checkFieldTask(task.getName());
+        taskValidator.checkFieldTask(task.getDescription());
+
         if (task.hasTaskGraph()) {
             return updateTaskGraph(task, taskEntity);
         } else if (task.hasTaskImplementation()) {
