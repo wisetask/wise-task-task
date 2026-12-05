@@ -41,17 +41,18 @@ public class TaskGraphService {
                 .orElseThrow(() -> new BusinessException(
                         Status.NOT_FOUND,
                         "Задача c id '%s' не существует".formatted(solution.getTaskId())));
-        var graph = solution.getSolutionGraph().getGraph();
+        var graphs = solution.getSolutionGraph().getGraphsList();
         var authorId = solution.getAuthorId();
-        graph.toBuilder().setAuthorId(authorId).build();
-        var graphResponse = graphGrpcService.createGraph(graph).getGraph();
-        var graphId = UUID.fromString(graphResponse.getId());
+        var graphsSaved = graphs.stream().map(graph -> {
+            graph.toBuilder().setAuthorId(authorId).build();
+            return graphGrpcService.createGraph(graph).getGraph();
+        }).toList();
         var pluginResults = task.getCondition().stream()
-                .map(pluginInfo -> getPluginResult(pluginInfo, graphResponse))
+                .map(pluginInfo -> getPluginResult(pluginInfo, graphsSaved))
                 .toList();
         boolean isCorrect = pluginResults.stream()
                 .allMatch(SolutionGraph.PluginResult::getIsCorrect);
-        solutionEntity.setGraphId(graphId);
+        solutionEntity.setGraphId(null);
         solutionEntity.setResult(pluginResults);
         solutionEntity.setIsCorrect(isCorrect);
         solutionRepository.save(solutionEntity);
@@ -61,9 +62,14 @@ public class TaskGraphService {
     }
 
 
-    private SolutionGraph.PluginResult getPluginResult(TaskGraph.PluginInfo pluginInfo,
-                                                       GraphOuterClass.Graph graph) { // TODO: pluginType - GRAPH_NEW_GRAPH
-        var response = pluginGrpcService.checkPluginSolution(String.valueOf(pluginInfo.getPluginId()), graph);
+    private SolutionGraph.PluginResult getPluginResult(
+            TaskGraph.PluginInfo pluginInfo,
+            List<GraphOuterClass.Graph> graphs
+    ) {
+        var response = pluginGrpcService.checkPluginSolution(
+                String.valueOf(pluginInfo.getPluginId()),
+                graphs
+        );
         var isCorrect = isCorrect(pluginInfo, response);
         return SolutionGraph.PluginResult.builder()
                 .pluginId(pluginInfo.getPluginId())

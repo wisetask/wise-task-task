@@ -1,139 +1,139 @@
-syntax = "proto3";
+  syntax = "proto3";
 
-package ru.leti.wise.task.task;
+  package ru.leti.wise.task.task;
 
-import "task.proto";
-import "google/protobuf/empty.proto";
-import "pagination.proto";
+  import "task.proto";
+  import "google/protobuf/empty.proto";
+  import "pagination.proto";
 
-service TaskService {
-  rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
-  rpc GetAllTask(GetAllTaskRequest) returns (GetAllTaskResponse);
-  rpc DeleteTask(DeleteTaskRequest) returns (google.protobuf.Empty);
-  rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
-  rpc UpdateTask(UpdateTaskRequest) returns (UpdateTaskResponse);
-  rpc SolveTask(SolveTaskRequest) returns (SolveTaskResponse);
-  rpc GetTaskSolution(GetTaskSolutionRequest) returns (GetTaskSolutionResponse);
-  rpc GetAllTaskSolutions(GetAllTaskSolutionsRequest) returns (GetAllTaskSolutionsResponse);
-  rpc GetTasksByIds(TaskIds) returns (GetTasksByIdsResponse);
-  rpc CreateCatalog(CreateCatalogRequest) returns (CreateCatalogResponse);
-  rpc DeleteCatalog(DeleteCatalogRequest) returns (google.protobuf.Empty);
-  rpc UpdateCatalog(UpdateCatalogRequest) returns (UpdateCatalogResponse);
-  rpc GetCatalog(GetCatalogRequest) returns (GetCatalogResponse);
-  rpc GetAllCatalogs(google.protobuf.Empty) returns (GetAllCatalogsResponse);
-}
+  service TaskService {
+    rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
+    rpc GetAllTask(GetAllTaskRequest) returns (GetAllTaskResponse);
+    rpc DeleteTask(DeleteTaskRequest) returns (google.protobuf.Empty);
+    rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
+    rpc UpdateTask(UpdateTaskRequest) returns (UpdateTaskResponse);
+    rpc SolveTask(SolveTaskRequest) returns (SolveTaskResponse);
+    rpc GetTaskSolution(GetTaskSolutionRequest) returns (GetTaskSolutionResponse);
+    rpc GetAllTaskSolutions(GetAllTaskSolutionsRequest) returns (GetAllTaskSolutionsResponse);
+    rpc GetTasksByIds(TaskIds) returns (GetTasksByIdsResponse);
+    rpc CreateCatalog(CreateCatalogRequest) returns (CreateCatalogResponse);
+    rpc DeleteCatalog(DeleteCatalogRequest) returns (google.protobuf.Empty);
+    rpc UpdateCatalog(UpdateCatalogRequest) returns (UpdateCatalogResponse);
+    rpc GetCatalog(GetCatalogRequest) returns (GetCatalogResponse);
+    rpc GetAllCatalogs(google.protobuf.Empty) returns (GetAllCatalogsResponse);
+  }
 
-message TaskFilter {
-  optional string name = 1;
-  optional string description = 2;
-  optional string category = 3;
-  optional TaskType task_type = 4;
-  optional string author_id = 5;
-  optional bool is_public = 6;
-}
+  message TaskFilter {
+    optional string name = 1;
+    optional string description = 2;
+    optional string category = 3;
+    optional TaskType task_type = 4;
+    optional string author_id = 5;
+    optional bool is_public = 6;
+  }
 
-message GetAllTaskRequest {
-  ru.leti.wise.task.pagination.PaginationRequest pagination = 1;
-  TaskFilter filter = 2;
-}
+  message GetAllTaskRequest {
+    ru.leti.wise.task.pagination.PaginationRequest pagination = 1;
+    TaskFilter filter = 2;
+  }
 
-message GetAllTaskResponse {
-  repeated Task items = 1;
-  ru.leti.wise.task.pagination.PaginationResponse pagination = 2;
-}
+  message GetAllTaskResponse {
+    repeated Task items = 1;
+    ru.leti.wise.task.pagination.PaginationResponse pagination = 2;
+  }
 
-message CreateCatalogRequest {
-  Catalog catalog = 1;
-}
+  message CreateCatalogRequest {
+    Catalog catalog = 1;
+  }
 
-message CreateCatalogResponse {
-  Catalog catalog = 1;
-}
+  message CreateCatalogResponse {
+    Catalog catalog = 1;
+  }
 
-message UpdateCatalogRequest {
-  Catalog catalog = 1;
-}
+  message UpdateCatalogRequest {
+    Catalog catalog = 1;
+  }
 
-message UpdateCatalogResponse {
-  Catalog catalog = 1;
-}
+  message UpdateCatalogResponse {
+    Catalog catalog = 1;
+  }
 
-message GetCatalogRequest {
-  string id = 1;
-}
+  message GetCatalogRequest {
+    string id = 1;
+  }
 
-message DeleteCatalogRequest {
-  string id = 1;
-}
+  message DeleteCatalogRequest {
+    string id = 1;
+  }
 
-message GetCatalogResponse {
-  Catalog catalog = 1;
-}
+  message GetCatalogResponse {
+    Catalog catalog = 1;
+  }
 
-message GetAllCatalogsResponse {
-  repeated Catalog catalog = 1;
-}
+  message GetAllCatalogsResponse {
+    repeated Catalog catalog = 1;
+  }
 
-message GetTaskRequest {
-  string id = 1;
-}
+  message GetTaskRequest {
+    string id = 1;
+  }
 
-message GetTaskResponse {
-  Task task = 1;
-}
+  message GetTaskResponse {
+    Task task = 1;
+  }
 
-message DeleteTaskRequest {
-  string id = 1;
-}
+  message DeleteTaskRequest {
+    string id = 1;
+  }
 
-message CreateTaskRequest {
-  Task task = 1;
-}
+  message CreateTaskRequest {
+    Task task = 1;
+  }
 
-message CreateTaskResponse {
-  Task task = 1;
-}
+  message CreateTaskResponse {
+    Task task = 1;
+  }
 
-message UpdateTaskRequest {
-  Task task = 1;
-}
+  message UpdateTaskRequest {
+    Task task = 1;
+  }
 
-message UpdateTaskResponse {
-  Task task = 1;
-}
+  message UpdateTaskResponse {
+    Task task = 1;
+  }
 
-message SolveTaskRequest {
-  Solution solution = 1;
-}
+  message SolveTaskRequest {
+    Solution solution = 1;
+  }
 
-message SolveTaskResponse {
-  Solution solution = 1;
-}
+  message SolveTaskResponse {
+    Solution solution = 1;
+  }
 
-message GetTaskSolutionRequest {
-  string id = 1;
-}
+  message GetTaskSolutionRequest {
+    string id = 1;
+  }
 
-message GetTaskSolutionResponse {
-  Solution solution = 1;
-}
+  message GetTaskSolutionResponse {
+    Solution solution = 1;
+  }
 
-message GetAllTaskSolutionsRequest {
-  ru.leti.wise.task.pagination.PaginationRequest pagination = 1;
-  string task_id = 2;
-  string author_id = 3;
-  bool is_correct = 4;
-}
+  message GetAllTaskSolutionsRequest {
+    ru.leti.wise.task.pagination.PaginationRequest pagination = 1;
+    string task_id = 2;
+    string author_id = 3;
+    bool is_correct = 4;
+  }
 
-message GetAllTaskSolutionsResponse {
-  repeated Solution items = 1;
-  ru.leti.wise.task.pagination.PaginationResponse pagination = 2;
-}
+  message GetAllTaskSolutionsResponse {
+    repeated Solution items = 1;
+    ru.leti.wise.task.pagination.PaginationResponse pagination = 2;
+  }
 
-message TaskIds {
-  repeated string task_ids = 1;
-}
+  message TaskIds {
+    repeated string task_ids = 1;
+  }
 
-message GetTasksByIdsResponse {
-  repeated Task tasks = 1;
-}
+  message GetTasksByIdsResponse {
+    repeated Task tasks = 1;
+  }

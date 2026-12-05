@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import ru.leti.wise.task.graph.model.Graph;
 
 import java.util.List;
 import java.util.UUID;
@@ -24,7 +25,7 @@ public class SolutionImplementation extends Solution {
     @Data
     @AllArgsConstructor
     public static class GraphResult {
-        private String graphId;
+        private List<Graph> graphs;
         private Long originalTimeResult;
         private Long timeResult;
         private String originalResult;

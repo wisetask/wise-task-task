@@ -8,6 +8,7 @@ import ru.leti.wise.task.plugin.PluginOuterClass;
 import ru.leti.wise.task.task.TaskGrpc;
 import ru.leti.wise.task.task.TaskOuterClass;
 import ru.leti.wise.task.task.error.BusinessException;
+import ru.leti.wise.task.task.mapper.GraphMapper;
 import ru.leti.wise.task.task.mapper.SolutionMapper;
 import ru.leti.wise.task.task.model.dto.PluginImplementationResult;
 import ru.leti.wise.task.task.model.solution.SolutionImplementation;
@@ -28,6 +29,7 @@ public class TaskImplementationService {
     private final PluginGrpcService pluginGrpcService;
     private final SolutionMapper solutionMapper;
     private final SolutionRepository solutionRepository;
+    private final GraphMapper graphMapper;
 
     public TaskGrpc.SolveTaskResponse process(TaskOuterClass.Solution solution) {
         SolutionImplementation solutionEntity = solutionMapper.toSolutionImplementation(solution);
@@ -50,7 +52,7 @@ public class TaskImplementationService {
         var response = pluginGrpcService.checkPluginImplementation(pluginId.toString(), file);
         var pluginResults = response.getGraphTestResultsList().stream().map(graphTestResult ->
                 new SolutionImplementation.GraphResult(
-                        graphTestResult.getGraphId(),
+                        graphTestResult.getGraphsList().stream().map(graphMapper::toGraph).toList(),
                         graphTestResult.getOriginalTimeResult(),
                         graphTestResult.getTimeResult(),
                         graphTestResult.getOriginalResult(),

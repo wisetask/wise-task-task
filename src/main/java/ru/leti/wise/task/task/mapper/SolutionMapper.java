@@ -29,7 +29,7 @@ public interface SolutionMapper {
                 TaskType.getStringTypes());
     }
 
-    @Mapping(target = "graphId", source = "solution.solutionGraph.graph.id")
+
     @Mapping(target = ".", source = "solution.solutionGraph")
     @Mapping(target = "result", ignore = true)
     SolutionGraph toSolutionGraph(TaskOuterClass.Solution solution);
@@ -49,7 +49,6 @@ public interface SolutionMapper {
                 TaskType.getStringTypes());
     }
 
-    @Mapping(target = "solutionGraph.graph.id", source = "graphId")
     @Mapping(target = "solutionGraph.pluginResultsList", source = "result")
     @Mapping(target = "solutionImplementation", ignore = true)
     TaskOuterClass.Solution toSolutionGraph(SolutionGraph solution);
