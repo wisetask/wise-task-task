@@ -1,7 +1,6 @@
 package ru.leti.wise.task.task.service.grpc;
 
 import com.google.protobuf.Empty;
-import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import io.micrometer.observation.annotation.Observed;
@@ -31,7 +30,7 @@ public class TaskGrpcService extends TaskServiceImplBase {
     private final DeleteTaskOperation deleteTaskOperation;
     private final CreateTaskOperation createTaskOperation;
     private final GetTaskSolutionOperation getTaskSolutionOperation;
-    private final GetTaskSolutionsOperation getTaskSolutionsOperation;
+    private final GetAllTaskSolutionsOperation getAllTaskSolutionsOperation;
     private final GetTasksByIdsOperation getTasksByIdsOperation;
     private final CreateCatalogOperation createCatalogOperation;
     private final DeleteCatalogOperation deleteCatalogOperation;
@@ -84,7 +83,7 @@ public class TaskGrpcService extends TaskServiceImplBase {
 
     @Override
     public void getAllTaskSolutions(TaskGrpc.GetAllTaskSolutionsRequest request, StreamObserver<TaskGrpc.GetAllTaskSolutionsResponse> responseObserver) {
-        responseObserver.onNext(getTaskSolutionsOperation.activate(request));
+        responseObserver.onNext(getAllTaskSolutionsOperation.activate(request));
         responseObserver.onCompleted();
     }
 

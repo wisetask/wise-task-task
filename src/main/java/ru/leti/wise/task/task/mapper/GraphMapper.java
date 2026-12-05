@@ -1,5 +1,6 @@
 package ru.leti.wise.task.task.mapper;
 
+import com.google.protobuf.Timestamp;
 import org.mapstruct.*;
 import ru.leti.wise.task.graph.GraphOuterClass;
 import ru.leti.wise.task.graph.model.Color;
@@ -7,7 +8,7 @@ import ru.leti.wise.task.graph.model.Edge;
 import ru.leti.wise.task.graph.model.Graph;
 import ru.leti.wise.task.graph.model.Vertex;
 
-import java.util.List;
+import java.time.Instant;
 import java.util.stream.Collectors;
 
 @Mapper(componentModel = "spring",
@@ -21,11 +22,23 @@ public interface GraphMapper {
     @Mapping(target = "xCoordinate", source = "XCoordinate")
     @Mapping(target = "yCoordinate", source = "YCoordinate")
     Vertex toVertex(GraphOuterClass.Vertex vertex);
+
     Edge toEdge(GraphOuterClass.Edge edge);
 
-    @ValueMapping(target = "GRAY", source = "UNRECOGNIZED")
-    @ValueMapping(target = "GRAY", source = "GRAY")
+    @ValueMapping(source = "UNRECOGNIZED", target = MappingConstants.NULL)
     Color toColor(GraphOuterClass.Color color);
+
+    @Mapping(target = "authorId", source = "authorId")
+    @Mapping(target = "isDirect", source = "graph.direct")
+    @Mapping(target = "vertexListList", source = "graph.vertexList")
+    @Mapping(target = "edgeListList", source = "graph.edgeList")
+    GraphOuterClass.Graph toGraph(Graph graph, String id, String authorId, Instant createdAt);
+
+    GraphOuterClass.Vertex toVertex(Vertex vertex);
+
+    GraphOuterClass.Edge toEdge(Edge edge);
+
+    GraphOuterClass.Color toColor(Color color);
 
     @AfterMapping
     default void mapVertexAndEdgeLists(@MappingTarget Graph.GraphBuilder builder, GraphOuterClass.Graph source) {
@@ -35,5 +48,13 @@ public interface GraphMapper {
         builder.edgeList(source.getEdgeListList().stream()
                 .map(this::toEdge)
                 .collect(Collectors.toList()));
+    }
+
+    default Timestamp map(Instant instant) {
+        if (instant == null) return null;
+        return Timestamp.newBuilder()
+                .setSeconds(instant.getEpochSecond())
+                .setNanos(instant.getNano())
+                .build();
     }
 }
