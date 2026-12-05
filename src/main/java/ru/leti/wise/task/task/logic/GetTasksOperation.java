@@ -1,5 +1,6 @@
 package ru.leti.wise.task.task.logic;
 
+import io.grpc.Status;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -8,10 +9,14 @@ import org.springframework.stereotype.Component;
 import ru.leti.wise.task.pagination.Pagination;
 import ru.leti.wise.task.task.TaskGrpc;
 import ru.leti.wise.task.task.TaskGrpc.GetAllTaskResponse;
+import ru.leti.wise.task.task.error.BusinessException;
 import ru.leti.wise.task.task.mapper.TaskMapper;
 import ru.leti.wise.task.task.model.task.Task;
+import ru.leti.wise.task.task.model.task.TaskGraph;
+import ru.leti.wise.task.task.model.task.TaskImplementation;
 import ru.leti.wise.task.task.model.task.TaskType;
 import ru.leti.wise.task.task.repository.TaskRepository;
+import ru.leti.wise.task.task.service.grpc.graph.GraphGrpcService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +28,7 @@ public class GetTasksOperation {
 
     private final TaskMapper taskMapper;
     private final TaskRepository taskRepository;
+    private final GraphGrpcService graphGrpcService;
 
     public GetAllTaskResponse activate(TaskGrpc.GetAllTaskRequest request) {
         var pagination = request.getPagination();
@@ -35,7 +41,18 @@ public class GetTasksOperation {
                 specification,
                 pageable
         );
-        var tasks = taskMapper.toTasks(taskPage.getContent());
+        var tasks = taskPage.getContent();
+        var grpcTasks = tasks.stream()
+                .map(task -> switch (task) {
+                    case TaskGraph taskGraph -> {
+                        var graphId = taskGraph.getGraphId();
+                        var graph = graphGrpcService.getGraphById(String.valueOf(graphId));
+                        yield taskMapper.toTaskGraph(taskGraph, graph);
+                    }
+                    case TaskImplementation taskImplementation -> taskMapper.toTaskImplementation(taskImplementation);
+                    default -> throw new BusinessException(Status.INTERNAL, "Неожиданный тип задачи");
+                })
+                .toList();
         var paginationResponse = Pagination.PaginationResponse.newBuilder()
                 .setPage(taskPage.getNumber())
                 .setPageSize(taskPage.getSize())
@@ -45,7 +62,7 @@ public class GetTasksOperation {
                 .setHasPrevious(taskPage.hasPrevious())
                 .build();
         return GetAllTaskResponse.newBuilder()
-                .addAllItems(tasks)
+                .addAllItems(grpcTasks)
                 .setPagination(paginationResponse)
                 .build();
     }
