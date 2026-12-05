@@ -4,8 +4,8 @@ package ru.leti.wise.task.task;
 
 import "graph.proto";
 import "plugin.proto";
+import "google/protobuf/timestamp.proto";
 
-// Task
 enum TaskType {
   GRAPH = 0;
   IMPLEMENTATION = 1;
@@ -23,6 +23,8 @@ message Task {
     TaskImplementation task_implementation = 8;
     TaskGraph task_graph = 9;
   }
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
 }
 
 message TaskImplementation {
@@ -34,6 +36,7 @@ message TaskGraph {
   ru.leti.wise.task.graph.Graph graph = 2;
   Rule rule = 3;
   repeated PluginInfo condition = 4;
+  ru.leti.wise.task.plugin.GraphType graph_type = 5;
 }
 
 message PluginInfo {
@@ -56,11 +59,8 @@ enum PluginType {
   GRAPH_PROPERTY = 0;
   GRAPH_CHARACTERISTIC = 1;
   GRAPH_NEW_GRAPH = 2;
-  GRAPH_STRING = 3;
 }
-//-----------------------------------------------------------
 
-// Solution
 message Solution {
   string id = 1;
   string task_id = 2;
@@ -70,17 +70,12 @@ message Solution {
     SolutionGraph solution_graph = 5;
     SolutionImplementation solution_implementation = 6;
   }
+  google.protobuf.Timestamp created_at = 7;
 }
 
 message SolutionGraph {
-  ru.leti.wise.task.graph.Graph graph = 1;
+  repeated ru.leti.wise.task.graph.Graph graphs = 1;
   repeated PluginResult plugin_results = 2;
-  repeated PluginStringInput plugin_string_result = 3;
-}
-
-message PluginStringInput {
-  string plugin_id = 1;
-  string hand_written_answer = 2;
 }
 
 message PluginResult {
@@ -92,20 +87,18 @@ message PluginResult {
 }
 
 message SolutionImplementation {
-  string code = 1;
-  repeated GraphResult implementation_result = 2;
+  bytes file = 1;
+  repeated ImplementationResult implementation_result = 2;
 }
 
-message GraphResult {
+message ImplementationResult {
   string id = 1;
   double original_time_result = 2;
   double time_result = 3;
   string original_result = 4;
   string result = 5;
 }
-//-----------------------------------------------------------
 
-// Solution
 message Catalog {
   string id = 1;
   string name = 2;
@@ -113,4 +106,6 @@ message Catalog {
   string author_id = 4;
   repeated string student_ids = 5;
   repeated string task_ids = 6;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
 }

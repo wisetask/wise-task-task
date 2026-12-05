@@ -2,7 +2,10 @@ package ru.leti.wise.task.task.model.task;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Data
@@ -10,7 +13,6 @@ import java.util.UUID;
 @Table(name = "task")
 @Inheritance(strategy = InheritanceType.JOINED)
 public class Task {
-
     @Id
     private UUID id;
 
@@ -29,5 +31,13 @@ public class Task {
 
     @Column(name = "is_public")
     private Boolean isPublic;
+
+    @Column(name = "created_at")
+    @CreationTimestamp
+    private Instant createdAt;
+
+    @Column(name = "updated_at")
+    @UpdateTimestamp
+    private Instant updatedAt;
 }
 

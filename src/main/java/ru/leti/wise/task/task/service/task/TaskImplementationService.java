@@ -1,12 +1,16 @@
 package ru.leti.wise.task.task.service.task;
 
+import com.google.protobuf.ByteString;
 import io.grpc.Status;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.leti.wise.task.plugin.PluginOuterClass;
 import ru.leti.wise.task.task.TaskGrpc;
+import ru.leti.wise.task.task.TaskOuterClass;
 import ru.leti.wise.task.task.error.BusinessException;
+import ru.leti.wise.task.task.mapper.GraphMapper;
 import ru.leti.wise.task.task.mapper.SolutionMapper;
+import ru.leti.wise.task.task.model.dto.PluginImplementationResult;
 import ru.leti.wise.task.task.model.solution.SolutionImplementation;
 import ru.leti.wise.task.task.model.task.TaskImplementation;
 import ru.leti.wise.task.task.repository.SolutionRepository;
@@ -25,41 +29,38 @@ public class TaskImplementationService {
     private final PluginGrpcService pluginGrpcService;
     private final SolutionMapper solutionMapper;
     private final SolutionRepository solutionRepository;
+    private final GraphMapper graphMapper;
 
-    public TaskGrpc.SolveTaskResponse process(TaskGrpc.SolveTaskRequest request) {
-        var taskId = UUID.fromString(request.getSolution().getTaskId());
-        var task = (TaskImplementation) taskRepository.findById(taskId)
+    public TaskGrpc.SolveTaskResponse process(TaskOuterClass.Solution solution) {
+        SolutionImplementation solutionEntity = solutionMapper.toSolutionImplementation(solution);
+        TaskImplementation task = (TaskImplementation) taskRepository.findById(solutionEntity.getTaskId()) // TODO: графы
                 .orElseThrow(() -> new BusinessException(
                         Status.NOT_FOUND,
-                        "Задача с id '%s' не найдена".formatted(taskId)
+                        "Задача с id '%s' не существует".formatted(solution.getTaskId())
                 ));
-        PluginOuterClass.ImplementationResult result = pluginGrpcService.
-                checkPluginImplementation(request.getSolution().getSolutionImplementation().getCode(),
-                        task.getPluginId().toString());
+        var file = solution.getSolutionImplementation().getFile();
+        var pluginResult = getPluginResult(task.getPluginId(), file);
+        solutionEntity.setImplementationResult(pluginResult.results());
+        solutionEntity.setIsCorrect(pluginResult.isCorrect());
+        solutionRepository.save(solutionEntity);
+        var solutionResponse = solutionMapper.toSolutionImplementation(solutionEntity);
 
-        SolutionImplementation solutionImplementation = new SolutionImplementation();
-        solutionImplementation.setCode(request.getSolution().getSolutionImplementation().getCode());
-        solutionImplementation.setTaskId(task.getId());
-        solutionImplementation.setAuthorId(task.getAuthorId());
-        solutionImplementation.setIsCorrect(result.getResult());
-        List<SolutionImplementation.GraphResult> graphResults = new ArrayList<>();
-        for (int i = 0; i < result.getGraphTestResultsList().size(); i++) {
-            var res = result.getGraphTestResultsList().get(i);
-            SolutionImplementation.GraphResult graphResult = new SolutionImplementation.GraphResult();
-            graphResult.setId(UUID.fromString(res.getGraphId()));
-            graphResult.setOriginalResult(res.getOriginalResult());
-            graphResult.setOriginalTimeResult((double) res.getOriginalTimeResult());
-            graphResult.setResult(res.getResult());
-            graphResult.setTimeResult((double) res.getTimeResult());
+        return TaskGrpc.SolveTaskResponse.newBuilder().setSolution(solutionResponse).build();
+    }
 
-            graphResults.add(graphResult);
-        }
-        solutionImplementation.setId(UUID.randomUUID());
-        solutionImplementation.setImplementationResult(graphResults);
-        solutionRepository.save(solutionImplementation);
-        return TaskGrpc.SolveTaskResponse.newBuilder()
-                .setSolution(solutionMapper.toSolutionImplementation(solutionImplementation))
-                .build();
-
+    private PluginImplementationResult getPluginResult(UUID pluginId, ByteString file) {
+        var response = pluginGrpcService.checkPluginImplementation(pluginId.toString(), file);
+        var pluginResults = response.getGraphTestResultsList().stream().map(graphTestResult ->
+                new SolutionImplementation.GraphResult(
+                        graphTestResult.getGraphsList().stream().map(graphMapper::toGraph).toList(),
+                        graphTestResult.getOriginalTimeResult(),
+                        graphTestResult.getTimeResult(),
+                        graphTestResult.getOriginalResult(),
+                        graphTestResult.getResult()
+                )).toList();
+        return new PluginImplementationResult(
+                response.getResult(),
+                pluginResults
+        );
     }
 }
