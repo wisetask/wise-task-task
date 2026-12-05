@@ -92,7 +92,7 @@ public class GetTasksOperation {
                         root.get("isPublic"),
                         filter.getIsPublic()
                 ));
-
+            query.orderBy(cb.desc(root.get("createdAt")));
             return cb.and(predicates.toArray(Predicate[]::new));
         };
     }

@@ -84,7 +84,7 @@ public class GetAllTaskSolutionsOperation {
             // is_correct не помечен в proto как optional, поэтому false трактуется как "фильтр не задан"
             if (request.getIsCorrect())
                 predicates.add(cb.equal(root.get("isCorrect"), true));
-
+            query.orderBy(cb.desc(root.get("createdAt")));
             return cb.and(predicates.toArray(Predicate[]::new));
         };
     }
