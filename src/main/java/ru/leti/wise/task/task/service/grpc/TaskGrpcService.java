@@ -129,6 +129,7 @@ public class TaskGrpcService extends TaskServiceImplBase {
 
         @GrpcExceptionHandler
         public StatusRuntimeException handleBusinessException(BusinessException e) {
+            log.warn("gRPC business error: status={}, message={}", e.getStatus().getCode(), e.getMessage());
             return e.getStatus().withDescription(e.getMessage()).asRuntimeException();
         }
     }
