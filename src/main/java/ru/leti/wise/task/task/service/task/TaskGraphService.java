@@ -1,22 +1,26 @@
 package ru.leti.wise.task.task.service.task;
 
+import com.google.protobuf.ByteString;
 import io.grpc.Status;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.leti.wise.task.graph.GraphOuterClass;
-import ru.leti.wise.task.plugin.PluginOuterClass;
 import ru.leti.wise.task.task.TaskGrpc;
+import ru.leti.wise.task.task.TaskOuterClass;
 import ru.leti.wise.task.task.error.BusinessException;
+import ru.leti.wise.task.task.mapper.GraphMapper;
 import ru.leti.wise.task.task.mapper.SolutionMapper;
+import ru.leti.wise.task.task.model.dto.PluginImplementationResult;
 import ru.leti.wise.task.task.model.solution.SolutionGraph;
-import ru.leti.wise.task.task.model.task.PluginType;
-import ru.leti.wise.task.task.model.task.TaskGraph;
+import ru.leti.wise.task.task.model.solution.SolutionImplementation;
+import ru.leti.wise.task.task.model.task.*;
 import ru.leti.wise.task.task.repository.SolutionRepository;
 import ru.leti.wise.task.task.repository.TaskRepository;
 import ru.leti.wise.task.task.service.grpc.graph.GraphGrpcService;
 import ru.leti.wise.task.task.service.grpc.plugin.PluginGrpcService;
 
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Component
@@ -28,54 +32,47 @@ public class TaskGraphService {
 
     private final TaskRepository taskRepository;
     private final SolutionMapper solutionMapper;
+    private final GraphMapper graphMapper;
     private final GraphGrpcService graphGrpcService;
     private final SolutionRepository solutionRepository;
     private final PluginGrpcService pluginGrpcService;
 
-    public TaskGrpc.SolveTaskResponse process(TaskGrpc.SolveTaskRequest request) {
-        SolutionGraph solution = solutionMapper.toSolutionGraph(request.getSolution());
-        TaskGraph task = (TaskGraph) taskRepository.findById(solution.getTaskId())
+    public TaskGrpc.SolveTaskResponse process(TaskOuterClass.Solution solution) {
+        SolutionGraph solutionEntity = solutionMapper.toSolutionGraph(solution);
+        TaskGraph task = (TaskGraph) taskRepository.findById(solutionEntity.getTaskId())
                 .orElseThrow(() -> new BusinessException(
                         Status.NOT_FOUND,
-                        "Задача c id %s не существует".formatted(solution.getTaskId())));
-        var graph = request.getSolution().getSolutionGraph().getGraph();
-        graph.toBuilder().setAuthorId(request.getSolution().getAuthorId()).build();
-        HashMap<UUID, String> handWrittenAnswer = new HashMap<>();
-        var solutionGraph = request.getSolution().getSolutionGraph();
-        solutionGraph.getPluginStringResultList()
-                .stream()
-                .map(pluginStringInput -> handWrittenAnswer
-                        .put(UUID.fromString(pluginStringInput.getPluginId()), pluginStringInput.getHandWrittenAnswer()));
-
-        graphGrpcService.createGraph(graph);
-        var pluginResults = task.getCondition()
-                .stream()
-                .map(condition -> handWrittenAnswer.containsKey(condition.getPluginId())
-                        ? getPluginResult(condition, graph, task, handWrittenAnswer.get(condition.getPluginId()))
-                        : getPluginResult(condition, graph, task, ""))
+                        "Задача c id '%s' не существует".formatted(solution.getTaskId())));
+        var graphs = solution.getSolutionGraph().getGraphsList();
+        var authorId = solution.getAuthorId();
+        var graphsSaved = graphs.stream().map(graph -> {
+            var authoredGraph = graph.toBuilder().setAuthorId(authorId).build();
+            return graphGrpcService.createGraph(authoredGraph).getGraph();
+        }).toList();
+        var pluginResults = task.getCondition().stream()
+                .map(pluginInfo -> getPluginResult(pluginInfo, graphsSaved))
                 .toList();
-
-        solution.setResult(pluginResults);
-        boolean isCorrect = true;
-        for (SolutionGraph.PluginResult pluginResult : solution.getResult()) {
-            if (!pluginResult.getIsCorrect()) {
-                isCorrect = false;
-                break;
-            }
-        }
-        solution.setIsCorrect(isCorrect);
-        solutionRepository.save(solution);
+        boolean isCorrect = pluginResults.stream()
+                .allMatch(SolutionGraph.PluginResult::getIsCorrect);
+        solutionEntity.setGraphId(null);
+        solutionEntity.setGraphs(graphsSaved.stream().map(graphMapper::toGraph).toList());
+        solutionEntity.setResult(pluginResults);
+        solutionEntity.setIsCorrect(isCorrect);
+        var saved = solutionRepository.saveAndFlush(solutionEntity);
+        var solutionResponse = solutionMapper.toSolutionGraph(saved);
         return TaskGrpc.SolveTaskResponse.newBuilder()
-                .setSolution(solutionMapper.toSolution(solution))
-                .build();
+                .setSolution(solutionResponse).build();
     }
 
-    private SolutionGraph.PluginResult getPluginResult(TaskGraph.PluginInfo pluginInfo,
-                                                       GraphOuterClass.Graph graph,
-                                                       TaskGraph taskGraph,
-                                                       String handWrittenAnswer) {
-        var response = pluginGrpcService.checkPluginSolution(buildPluginSolution(pluginInfo, graph,
-                taskGraph.getGraphId(), handWrittenAnswer));
+
+    private SolutionGraph.PluginResult getPluginResult(
+            TaskGraph.PluginInfo pluginInfo,
+            List<GraphOuterClass.Graph> graphs
+    ) {
+        var response = pluginGrpcService.checkPluginSolution(
+                String.valueOf(pluginInfo.getPluginId()),
+                graphs
+        );
         var isCorrect = isCorrect(pluginInfo, response);
         return SolutionGraph.PluginResult.builder()
                 .pluginId(pluginInfo.getPluginId())
@@ -100,26 +97,6 @@ public class TaskGraphService {
             }
         }
         return isCorrect;
-    }
-
-    private PluginOuterClass.Solution buildPluginSolution(TaskGraph.PluginInfo pluginInfo,
-                                                          GraphOuterClass.Graph graph,
-                                                          UUID graphId,
-                                                          String handWrittenAnswer) {
-        if (pluginInfo.getPluginType() == PluginType.GRAPH_NEW_GRAPH) {
-            return PluginOuterClass.Solution.newBuilder()
-                    .setPluginId(pluginInfo.getPluginId().toString())
-                    .setPluginType(PluginOuterClass.PluginType.valueOf(pluginInfo.getPluginType().toString()))
-                    .setGraph(graphGrpcService.getGraphById(graphId))
-                    .setOtherGraph(graph)
-                    .build();
-        }
-        return PluginOuterClass.Solution.newBuilder()
-                .setPluginId(pluginInfo.getPluginId().toString())
-                .setPluginType(PluginOuterClass.PluginType.valueOf(pluginInfo.getPluginType().toString()))
-                .setHandwrittenAnswer(handWrittenAnswer)
-                .setGraph(graph)
-                .build();
     }
 
     private Boolean validateCharacteristic(Integer response, Integer value, String sign) {
