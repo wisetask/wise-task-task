@@ -7,11 +7,11 @@
 
     <changeSet id="create-base-tables" author="magofrays">
         <sql>
-            CREATE TABLE IF NOT EXISTS 'catalog' (
+            CREATE TABLE IF NOT EXISTS catalog (
                 id uuid not null default gen_random_uuid(),
                 author_id uuid,
-                'catalog' varchar(255),
-                'name' varchar(255) ,
+                catalog varchar(255),
+                name varchar(255) ,
                 primary key (id)
             );
 
@@ -31,7 +31,7 @@
             CREATE TABLE IF NOT EXISTS solution_graph (
                 id uuid not null default gen_random_uuid(),
                 graph_id uuid not null,
-                'result' jsonb,
+                result jsonb,
                 primary key (id)
             );
 
@@ -48,7 +48,7 @@
                 author_id uuid not null,
                 category varchar(255),
                 description text,
-                'name' varchar(255),
+                name varchar(255),
                 task_type varchar(255) check (task_type in ('IMPLEMENTATION','GRAPH')),
                 primary key (id)
             );
@@ -62,7 +62,7 @@
                 id uuid not null default gen_random_uuid(),
                 is_hidden_mistake boolean,
                 graph_id uuid,
-                'condition' jsonb,
+                condition jsonb,
                 rule jsonb,
                 primary key (id)
             );

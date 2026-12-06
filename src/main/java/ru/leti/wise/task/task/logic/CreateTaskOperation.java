@@ -56,10 +56,12 @@ public class CreateTaskOperation {
                 TaskOuterClass.PluginInfo::getPluginId
         ).toList();
         checkPlugins(pluginIds, taskGraph.getGraphType());
-        if (taskGraph.hasGraph()) {
-            graphGrpcService.createGraph(taskGraph.getGraph());
-        }
         var taskEntity = taskMapper.toTaskGraph(task);
+        if (taskGraph.hasGraph()) {
+            var savedGraph = graphGrpcService.createGraph(taskGraph.getGraph()).getGraph();
+            taskEntity.setGraphId(java.util.UUID.fromString(savedGraph.getId()));
+            task = task.toBuilder().setTaskGraph(taskGraph.toBuilder().setGraph(savedGraph)).build();
+        }
         taskRepository.save(taskEntity);
         return CreateTaskResponse.newBuilder()
                 .setTask(task).build();
@@ -82,7 +84,7 @@ public class CreateTaskOperation {
                 ));
 
         pluginIds.forEach(pluginId -> {
-                    if (pluginsMap.containsKey(pluginId)) {
+                    if (!pluginsMap.containsKey(pluginId)) {
                         log.warn("Error while creating task. There is no plugin with id: '{}'", pluginId);
                         throw new BusinessException(Status.INVALID_ARGUMENT, "Плагин с id: %s не найден".formatted(pluginId));
                     }

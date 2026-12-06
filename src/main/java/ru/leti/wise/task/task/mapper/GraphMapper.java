@@ -34,6 +34,10 @@ public interface GraphMapper {
     @Mapping(target = "edgeListList", source = "graph.edgeList")
     GraphOuterClass.Graph toGraph(Graph graph, String id, String authorId, Instant createdAt);
 
+    @Mapping(target = "vertexListList", source = "vertexList")
+    @Mapping(target = "edgeListList", source = "edgeList")
+    GraphOuterClass.Graph toGraph(Graph graph);
+
     GraphOuterClass.Vertex toVertex(Vertex vertex);
 
     GraphOuterClass.Edge toEdge(Edge edge);

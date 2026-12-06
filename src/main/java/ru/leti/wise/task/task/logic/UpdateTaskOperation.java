@@ -59,13 +59,15 @@ public class UpdateTaskOperation {
                     TaskOuterClass.PluginInfo::getPluginId
             ).toList();
             createTaskOperation.checkPlugins(pluginIds, taskGraph.getGraphType());
+            var newTaskEntity = taskMapper.toTaskGraph(task);
             if (taskGraph.hasGraph()) {
                 if (taskGraphEntity.getGraphId() != null) {
                     graphGrpcService.deleteGraph(taskGraphEntity.getGraphId().toString()); // TODO DELETE THROUGH KAFKA
                 }
-                graphGrpcService.createGraph(taskGraph.getGraph());
+                var savedGraph = graphGrpcService.createGraph(taskGraph.getGraph()).getGraph();
+                newTaskEntity.setGraphId(UUID.fromString(savedGraph.getId()));
+                task = task.toBuilder().setTaskGraph(taskGraph.toBuilder().setGraph(savedGraph)).build();
             }
-            var newTaskEntity = taskMapper.toTaskGraph(task);
             taskRepository.save(newTaskEntity);
             return TaskGrpc.UpdateTaskResponse.newBuilder()
                     .setTask(task)
@@ -78,7 +80,7 @@ public class UpdateTaskOperation {
         if (taskEntity instanceof TaskImplementation) {
             var taskImplement = task.getTaskImplementation();
             createTaskOperation.checkPlugins(List.of(taskImplement.getPluginId()), null);
-            var newTaskEntity = taskMapper.toTaskGraph(task);
+            var newTaskEntity = taskMapper.toTaskImplementation(task);
             taskRepository.save(newTaskEntity);
             return TaskGrpc.UpdateTaskResponse.newBuilder()
                     .setTask(task)

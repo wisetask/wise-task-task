@@ -44,6 +44,12 @@ public interface TaskMapper {
     @Mapping(target = "taskGraph.isHiddenMistake", source = "task.isHiddenMistake")
     @Mapping(target = "taskGraph.conditionList", source = "task.condition")
     @Mapping(target = "taskGraph.rule", source = "task.rule")
+    @Mapping(target = "taskGraph.graphType", source = "task.graphType")
+    @Mapping(target = "unknownFields", ignore = true)
+    @Mapping(target = "idBytes", ignore = true)
+    @Mapping(target = "nameBytes", ignore = true)
+    @Mapping(target = "authorIdBytes", ignore = true)
+    @Mapping(target = "allFields", ignore = true)
     TaskOuterClass.Task toTaskGraph(TaskGraph task, GraphOuterClass.Graph graph);
 
     @AfterMapping

@@ -42,8 +42,8 @@ public class TaskImplementationService {
         var pluginResult = getPluginResult(task.getPluginId(), file);
         solutionEntity.setImplementationResult(pluginResult.results());
         solutionEntity.setIsCorrect(pluginResult.isCorrect());
-        solutionRepository.save(solutionEntity);
-        var solutionResponse = solutionMapper.toSolutionImplementation(solutionEntity);
+        var saved = solutionRepository.saveAndFlush(solutionEntity);
+        var solutionResponse = solutionMapper.toSolutionImplementation(saved);
 
         return TaskGrpc.SolveTaskResponse.newBuilder().setSolution(solutionResponse).build();
     }

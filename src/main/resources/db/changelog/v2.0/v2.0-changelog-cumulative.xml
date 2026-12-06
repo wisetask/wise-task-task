@@ -9,5 +9,6 @@
     <include file="v2.0_03-graphs-for-task-implementation.xml" relativeToChangelogFile="true"/>
     <include file="v2.0_04-solution-implementation.xml" relativeToChangelogFile="true"/>
     <include file="v2.0_05-create_forbidden_words_table.xml" relativeToChangelogFile="true"/>
+    <include file="v2.0_06-add-new-graph-fields-to-solution-graph.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

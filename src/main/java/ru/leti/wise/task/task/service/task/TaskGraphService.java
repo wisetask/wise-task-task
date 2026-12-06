@@ -8,6 +8,7 @@ import ru.leti.wise.task.graph.GraphOuterClass;
 import ru.leti.wise.task.task.TaskGrpc;
 import ru.leti.wise.task.task.TaskOuterClass;
 import ru.leti.wise.task.task.error.BusinessException;
+import ru.leti.wise.task.task.mapper.GraphMapper;
 import ru.leti.wise.task.task.mapper.SolutionMapper;
 import ru.leti.wise.task.task.model.dto.PluginImplementationResult;
 import ru.leti.wise.task.task.model.solution.SolutionGraph;
@@ -31,6 +32,7 @@ public class TaskGraphService {
 
     private final TaskRepository taskRepository;
     private final SolutionMapper solutionMapper;
+    private final GraphMapper graphMapper;
     private final GraphGrpcService graphGrpcService;
     private final SolutionRepository solutionRepository;
     private final PluginGrpcService pluginGrpcService;
@@ -44,8 +46,8 @@ public class TaskGraphService {
         var graphs = solution.getSolutionGraph().getGraphsList();
         var authorId = solution.getAuthorId();
         var graphsSaved = graphs.stream().map(graph -> {
-            graph.toBuilder().setAuthorId(authorId).build();
-            return graphGrpcService.createGraph(graph).getGraph();
+            var authoredGraph = graph.toBuilder().setAuthorId(authorId).build();
+            return graphGrpcService.createGraph(authoredGraph).getGraph();
         }).toList();
         var pluginResults = task.getCondition().stream()
                 .map(pluginInfo -> getPluginResult(pluginInfo, graphsSaved))
@@ -53,10 +55,11 @@ public class TaskGraphService {
         boolean isCorrect = pluginResults.stream()
                 .allMatch(SolutionGraph.PluginResult::getIsCorrect);
         solutionEntity.setGraphId(null);
+        solutionEntity.setGraphs(graphsSaved.stream().map(graphMapper::toGraph).toList());
         solutionEntity.setResult(pluginResults);
         solutionEntity.setIsCorrect(isCorrect);
-        solutionRepository.save(solutionEntity);
-        var solutionResponse = solutionMapper.toSolutionGraph(solutionEntity);
+        var saved = solutionRepository.saveAndFlush(solutionEntity);
+        var solutionResponse = solutionMapper.toSolutionGraph(saved);
         return TaskGrpc.SolveTaskResponse.newBuilder()
                 .setSolution(solutionResponse).build();
     }

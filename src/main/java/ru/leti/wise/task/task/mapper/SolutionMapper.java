@@ -56,11 +56,14 @@ public interface SolutionMapper {
 
     @Mapping(target = "createdAt", source = "createdAt", qualifiedByName = "solutionInstantToTimestamp")
     @Mapping(target = "solutionGraph.pluginResultsList", source = "result")
+    @Mapping(target = "solutionGraph.graphsList", source = "graphs")
     @Mapping(target = "solutionImplementation", ignore = true)
     TaskOuterClass.Solution toSolutionGraph(SolutionGraph solution);
 
     @Mapping(target = "createdAt", source = "createdAt", qualifiedByName = "solutionInstantToTimestamp")
     @Mapping(target = "solutionImplementation", source = ".")
+    @Mapping(target = "solutionImplementation.file", source = "file")
+    @Mapping(target = "solutionImplementation.implementationResultList", source = "implementationResult")
     @Mapping(target = "solutionGraph", ignore = true)
     TaskOuterClass.Solution toSolutionImplementation(SolutionImplementation solution);
 
