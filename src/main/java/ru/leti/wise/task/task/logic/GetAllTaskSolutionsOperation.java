@@ -63,7 +63,12 @@ public class GetAllTaskSolutionsOperation {
             if(solution instanceof SolutionGraph solutionGraph){
                 if(solutionGraph.getGraphs() == null && solutionGraph.getGraphId() != null) {
                     var graphId = solutionGraph.getGraphId();
-                    var graphGrpc = graphGrpcService.getGraphById(String.valueOf(graphId));
+                    var graphGrpc = graphGrpcService.getGraphByIdIfPresent(graphId.toString());
+                    if (graphGrpc == null) {
+                        solutionGraph.setGraphs(List.of());
+                        solutionGraph.setGraphId(null);
+                        return;
+                    }
                     var graph = graphMapper.toGraph(graphGrpc);
                     solutionGraph.setGraphs(List.of(graph));
                     solutionGraph.setGraphId(null);

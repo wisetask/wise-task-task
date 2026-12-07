@@ -58,7 +58,9 @@ public interface TaskMapper {
             GraphOuterClass.Graph graph,
             @MappingTarget TaskOuterClass.Task.Builder builder
     ) {
-        builder.getTaskGraphBuilder().setGraph(graph);
+        if (graph != null) {
+            builder.getTaskGraphBuilder().setGraph(graph);
+        }
     }
 
     @Mapping(target = "taskGraph", ignore = true)

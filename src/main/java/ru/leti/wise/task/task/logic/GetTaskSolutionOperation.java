@@ -42,9 +42,13 @@ public class GetTaskSolutionOperation {
         if(solution instanceof SolutionGraph solutionGraph) {
             var graphId = solutionGraph.getGraphId();
             if(solutionGraph.getGraphs() == null && graphId != null){
-                var graphGrpc = graphGrpcService.getGraphById(String.valueOf(graphId));
-                var graph = graphMapper.toGraph(graphGrpc);
-                solutionGraph.setGraphs(List.of(graph));
+                var graphGrpc = graphGrpcService.getGraphByIdIfPresent(graphId.toString());
+                if (graphGrpc == null) {
+                    solutionGraph.setGraphs(List.of());
+                } else {
+                    var graph = graphMapper.toGraph(graphGrpc);
+                    solutionGraph.setGraphs(List.of(graph));
+                }
                 solutionGraph.setGraphId(null);
             }
         }

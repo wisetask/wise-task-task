@@ -1,7 +1,10 @@
 package ru.leti.wise.task.task.service.grpc.graph;
 
 import io.micrometer.observation.annotation.Observed;
+import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import ru.leti.wise.task.graph.GraphGrpc;
 import ru.leti.wise.task.graph.GraphGrpc.GenerateGraphRequest;
@@ -14,6 +17,7 @@ import java.util.UUID;
 @Component
 @Observed
 @RequiredArgsConstructor
+@Slf4j
 public class GraphGrpcService {
 
     private final GraphServiceGrpc.GraphServiceBlockingStub graphService;
@@ -42,6 +46,19 @@ public class GraphGrpcService {
 
         return graphService.getGraphById(request).getGraph();
     }
+
+    public Graph getGraphByIdIfPresent(String graphId) {
+        try {
+            return getGraphById(graphId);
+        } catch (StatusRuntimeException e) {
+            if (e.getStatus().getCode() != Status.Code.NOT_FOUND) {
+                throw e;
+            }
+            log.warn("Graph referenced by another resource was not found: graphId={}", graphId);
+            return null;
+        }
+    }
+
     public String deleteGraph(String graphID) {
         var request = GraphGrpc.RemoveGraphRequest.newBuilder().setId(graphID).build();
         return graphService.removeGraph(request).getId();

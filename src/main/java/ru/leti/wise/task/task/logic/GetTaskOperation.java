@@ -30,7 +30,7 @@ public class GetTaskOperation {
         var taskGrpc = switch (task) {
             case TaskGraph taskGraph -> {
                 var graphId = taskGraph.getGraphId();
-                var graph = graphGrpcService.getGraphById(String.valueOf(graphId));
+                var graph = graphId == null ? null : graphGrpcService.getGraphByIdIfPresent(graphId.toString());
                 yield taskMapper.toTaskGraph(taskGraph, graph);
             }
             case TaskImplementation taskImplementation -> taskMapper.toTaskImplementation(taskImplementation);

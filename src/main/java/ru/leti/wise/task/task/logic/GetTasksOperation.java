@@ -1,6 +1,5 @@
 package ru.leti.wise.task.task.logic;
 
-import io.grpc.Status;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -46,7 +45,7 @@ public class GetTasksOperation {
                 .map(task -> switch (task) {
                     case TaskGraph taskGraph -> {
                         var graphId = taskGraph.getGraphId();
-                        var graph = graphGrpcService.getGraphById(String.valueOf(graphId));
+                        var graph = graphId == null ? null : graphGrpcService.getGraphByIdIfPresent(graphId.toString());
                         yield taskMapper.toTaskGraph(taskGraph, graph);
                     }
                     case TaskImplementation taskImplementation -> taskMapper.toTaskImplementation(taskImplementation);
@@ -66,7 +65,6 @@ public class GetTasksOperation {
                 .setPagination(paginationResponse)
                 .build();
     }
-
 
     public Specification<Task> byFilter(TaskGrpc.TaskFilter filter) {
         return (root, query, cb) -> {
