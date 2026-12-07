@@ -43,6 +43,10 @@ public class TaskGraphService {
                 .orElseThrow(() -> new BusinessException(
                         Status.NOT_FOUND,
                         "Задача c id '%s' не существует".formatted(solution.getTaskId())));
+        if (task.getCondition() == null || task.getCondition().isEmpty()) {
+            throw new BusinessException(Status.FAILED_PRECONDITION,
+                    "У задачи с id '%s' не установлены условия".formatted(task.getId()));
+        }
         var graphs = solution.getSolutionGraph().getGraphsList();
         var authorId = solution.getAuthorId();
         var graphsSaved = graphs.stream().map(graph -> {

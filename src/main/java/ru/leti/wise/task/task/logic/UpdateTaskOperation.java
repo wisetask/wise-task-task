@@ -55,6 +55,9 @@ public class UpdateTaskOperation {
     private UpdateTaskResponse updateTaskGraph(TaskOuterClass.Task task, Task taskEntity) {
         if (taskEntity instanceof TaskGraph taskGraphEntity) {
             var taskGraph = task.getTaskGraph();
+            if (taskGraph.getConditionList().isEmpty()) {
+                throw new BusinessException(Status.INVALID_ARGUMENT, "У задачи не установлены условия");
+            }
             var pluginIds = taskGraph.getConditionList().stream().map(
                     TaskOuterClass.PluginInfo::getPluginId
             ).toList();

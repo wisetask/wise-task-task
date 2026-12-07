@@ -52,10 +52,12 @@ public class CreateTaskOperation {
 
     private CreateTaskResponse createTaskGraph(TaskOuterClass.Task task) {
         var taskGraph = task.getTaskGraph();
-        var pluginIds = taskGraph.getConditionList().stream().map(
-                TaskOuterClass.PluginInfo::getPluginId
-        ).toList();
-        checkPlugins(pluginIds, taskGraph.getGraphType());
+
+
+        if (taskGraph.getConditionList().isEmpty()) {
+            throw new BusinessException(Status.INVALID_ARGUMENT, "У задачи не установлены условия");
+        }
+//        checkPlugins(pluginIds, taskGraph.getGraphType()); // TODO: Подумать
         var taskEntity = taskMapper.toTaskGraph(task);
         if (taskGraph.hasGraph()) {
             var savedGraph = graphGrpcService.createGraph(taskGraph.getGraph()).getGraph();
@@ -90,7 +92,7 @@ public class CreateTaskOperation {
                     }
                     var plugin = pluginsMap.get(pluginId);
                     if (graphType != null && !plugin.getGraphType().equals(graphType)) {
-                        log.warn("Error while creating taskGraph. There is no plugin with id: '{}'", pluginId);
+                        log.warn("Error while creating taskGraph. GraphType is incorrect in plugin '{}'", pluginId);
                         throw new BusinessException(Status.INVALID_ARGUMENT,
                                 "Плагин c id: %s имеет не корректный тип графа".formatted(pluginId));
                     }
