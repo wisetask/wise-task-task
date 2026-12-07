@@ -1,6 +1,7 @@
 package ru.leti.wise.task.task.service.grpc;
 
 import com.google.protobuf.Empty;
+import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import io.micrometer.observation.annotation.Observed;
@@ -131,6 +132,18 @@ public class TaskGrpcService extends TaskServiceImplBase {
         public StatusRuntimeException handleBusinessException(BusinessException e) {
             log.warn("gRPC business error: status={}, message={}", e.getStatus().getCode(), e.getMessage());
             return e.getStatus().withDescription(e.getMessage()).asRuntimeException();
+        }
+
+        @GrpcExceptionHandler
+        public StatusRuntimeException handleGrpcException(StatusRuntimeException e) {
+            log.warn("gRPC downstream error: status={}, message={}", e.getStatus().getCode(), e.getStatus().getDescription());
+            return e;
+        }
+
+        @GrpcExceptionHandler
+        public StatusRuntimeException handleUnexpectedException(Exception e) {
+            log.error("Unexpected gRPC error", e);
+            return Status.INTERNAL.withDescription("Внутренняя ошибка сервиса задач").asRuntimeException();
         }
     }
 }
