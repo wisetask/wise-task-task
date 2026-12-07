@@ -1,5 +1,6 @@
 package ru.leti.wise.task.task.logic;
 
+import io.grpc.Status;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;

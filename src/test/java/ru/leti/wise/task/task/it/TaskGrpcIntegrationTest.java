@@ -129,6 +129,7 @@ class TaskGrpcIntegrationTest {
                 PluginOuterClass.Plugin.newBuilder().setId(pluginId)
                         .setGraphType(PluginOuterClass.GraphType.ANY).build()));
         when(graphGrpcService.getGraphById(graphId)).thenReturn(graph);
+        when(graphGrpcService.getGraphByIdIfPresent(graphId)).thenReturn(graph);
         when(graphGrpcService.createGraph(any())).thenReturn(GraphGrpc.CreateGraphResponse.newBuilder()
                 .setGraph(graph).build());
 
@@ -331,6 +332,7 @@ class TaskGrpcIntegrationTest {
         when(graphGrpcService.createGraph(any())).thenReturn(GraphGrpc.CreateGraphResponse.newBuilder()
                 .setGraph(savedGraph).build());
         when(graphGrpcService.getGraphById(savedGraphId)).thenReturn(savedGraph);
+        when(graphGrpcService.getGraphByIdIfPresent(savedGraphId)).thenReturn(savedGraph);
 
         var updated = TaskOuterClass.Task.newBuilder().setId(taskId).setName("Updated graph task")
                 .setDescription("Updated description").setCategory("Updated category")
@@ -371,6 +373,7 @@ class TaskGrpcIntegrationTest {
         when(graphGrpcService.createGraph(any())).thenReturn(GraphGrpc.CreateGraphResponse.newBuilder()
                 .setGraph(savedGraph).build());
         when(graphGrpcService.getGraphById(savedGraphId)).thenReturn(savedGraph);
+        when(graphGrpcService.getGraphByIdIfPresent(savedGraphId)).thenReturn(savedGraph);
 
         var request = TaskOuterClass.Task.newBuilder().setId(taskId).setName("New graph task")
                 .setDescription("Description").setCategory("Category")
@@ -404,6 +407,7 @@ class TaskGrpcIntegrationTest {
                 PluginOuterClass.Plugin.newBuilder().setId(pluginId).setGraphType(PluginOuterClass.GraphType.ANY).build()));
         var graph = graph(graphId, "task vertex");
         when(graphGrpcService.getGraphById(graphId)).thenReturn(graph);
+        when(graphGrpcService.getGraphByIdIfPresent(graphId)).thenReturn(graph);
         when(graphGrpcService.createGraph(any())).thenReturn(GraphGrpc.CreateGraphResponse.newBuilder()
                 .setGraph(graph).build());
         var task = TaskOuterClass.Task.newBuilder().setId(taskId).setName("Graph task")
