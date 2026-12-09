@@ -61,7 +61,7 @@ public class UpdateTaskOperation {
             var pluginIds = taskGraph.getConditionList().stream().map(
                     TaskOuterClass.PluginInfo::getPluginId
             ).toList();
-            createTaskOperation.checkPlugins(pluginIds, taskGraph.getGraphType());
+            createTaskOperation.checkPlugins(pluginIds);
             var newTaskEntity = taskMapper.toTaskGraph(task);
             if (taskGraph.hasGraph()) {
                 if (taskGraphEntity.getGraphId() != null) {
@@ -82,7 +82,7 @@ public class UpdateTaskOperation {
     private UpdateTaskResponse updateTaskImplementation(TaskOuterClass.Task task, Task taskEntity) {
         if (taskEntity instanceof TaskImplementation) {
             var taskImplement = task.getTaskImplementation();
-            createTaskOperation.checkPlugins(List.of(taskImplement.getPluginId()), null);
+            createTaskOperation.checkPlugins(List.of(taskImplement.getPluginId()));
             var newTaskEntity = taskMapper.toTaskImplementation(task);
             taskRepository.save(newTaskEntity);
             return TaskGrpc.UpdateTaskResponse.newBuilder()

@@ -6,6 +6,9 @@ import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import io.grpc.Server;
 import io.grpc.ServerBuilder;
+import io.grpc.ServerInterceptors;
+import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.grpc.server.exception.GrpcExceptionHandlerInterceptor;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -55,6 +59,7 @@ class TaskGrpcIntegrationTest {
     static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
 
     @Autowired TaskGrpcService grpcService;
+    @Autowired GrpcExceptionHandlerInterceptor exceptionHandlerInterceptor;
     @Autowired TaskRepository repository;
     @Autowired SolutionRepository solutionRepository;
     @MockitoBean PluginGrpcService pluginGrpcService;
@@ -66,7 +71,9 @@ class TaskGrpcIntegrationTest {
 
     @BeforeEach
     void startGrpc() throws Exception {
-        server = ServerBuilder.forPort(0).addService(grpcService).build().start();
+        server = ServerBuilder.forPort(0)
+                .addService(ServerInterceptors.intercept(grpcService, exceptionHandlerInterceptor))
+                .build().start();
         channel = ManagedChannelBuilder.forAddress("localhost", server.getPort()).usePlaintext().build();
         client = TaskServiceGrpc.newBlockingStub(channel);
     }
@@ -127,7 +134,7 @@ class TaskGrpcIntegrationTest {
         var graph = GraphOuterClass.Graph.newBuilder().setId(graphId).setName("Input graph").build();
         when(pluginGrpcService.getPluginsByIds(List.of(pluginId))).thenReturn(List.of(
                 PluginOuterClass.Plugin.newBuilder().setId(pluginId)
-                        .setGraphType(PluginOuterClass.GraphType.ANY).build()));
+                        .setGraphType(PluginOuterClass.GraphType.DIRECT).build()));
         when(graphGrpcService.getGraphById(graphId)).thenReturn(graph);
         when(graphGrpcService.getGraphByIdIfPresent(graphId)).thenReturn(graph);
         when(graphGrpcService.createGraph(any())).thenReturn(GraphGrpc.CreateGraphResponse.newBuilder()
@@ -142,7 +149,7 @@ class TaskGrpcIntegrationTest {
                 .setTaskType(TaskOuterClass.TaskType.GRAPH)
                 .setAuthorId(UUID.randomUUID().toString()).setIsPublic(false)
                 .setTaskGraph(TaskOuterClass.TaskGraph.newBuilder().setGraph(graph)
-                        .setGraphType(PluginOuterClass.GraphType.ANY)
+                        .setGraphType(PluginOuterClass.GraphType.UNDIRECT)
                         .setIsHiddenMistake(true).setRule(rule).addCondition(condition))
                 .build();
 
@@ -150,7 +157,7 @@ class TaskGrpcIntegrationTest {
 
         var saved = assertInstanceOf(TaskGraph.class, repository.findById(UUID.fromString(id)).orElseThrow());
         assertEquals(UUID.fromString(graphId), saved.getGraphId());
-        assertEquals("ANY", saved.getGraphType().name());
+        assertEquals("UNDIRECT", saved.getGraphType().name());
         assertTrue(saved.getIsHiddenMistake());
         assertTrue(saved.getRule().getIsColor());
         assertTrue(saved.getRule().getIsEdit());
@@ -166,6 +173,68 @@ class TaskGrpcIntegrationTest {
         assertEquals(rule, returned.getTaskGraph().getRule());
         assertEquals(condition, returned.getTaskGraph().getCondition(0));
         assertEquals(saved.getCreatedAt(), Instant.ofEpochSecond(returned.getCreatedAt().getSeconds(), returned.getCreatedAt().getNanos()));
+    }
+
+    @Test
+    void createGraphTaskWithoutConditionsReturnsInvalidArgument() {
+        var task = TaskOuterClass.Task.newBuilder()
+                .setId(UUID.randomUUID().toString()).setName("Graph task")
+                .setDescription("Description").setCategory("Graphs")
+                .setTaskType(TaskOuterClass.TaskType.GRAPH)
+                .setAuthorId(UUID.randomUUID().toString())
+                .setTaskGraph(TaskOuterClass.TaskGraph.newBuilder()
+                        .setGraphType(PluginOuterClass.GraphType.ANY))
+                .build();
+
+        var error = assertThrows(StatusRuntimeException.class, () -> client.createTask(
+                TaskGrpc.CreateTaskRequest.newBuilder().setTask(task).build()));
+
+        assertEquals(Status.Code.INVALID_ARGUMENT, error.getStatus().getCode());
+        assertFalse(repository.existsById(UUID.fromString(task.getId())));
+    }
+
+    @Test
+    void updateGraphTaskWithoutConditionsReturnsInvalidArgument() {
+        String taskId = UUID.randomUUID().toString();
+        String pluginId = UUID.randomUUID().toString();
+        createGraphTask(taskId, UUID.randomUUID().toString(), pluginId, "Выполняется");
+        var task = TaskOuterClass.Task.newBuilder()
+                .setId(taskId).setName("Updated graph task")
+                .setDescription("Description").setCategory("Graphs")
+                .setTaskType(TaskOuterClass.TaskType.GRAPH)
+                .setAuthorId(UUID.randomUUID().toString())
+                .setTaskGraph(TaskOuterClass.TaskGraph.newBuilder()
+                        .setGraphType(PluginOuterClass.GraphType.ANY))
+                .build();
+
+        var error = assertThrows(StatusRuntimeException.class, () -> client.updateTask(
+                TaskGrpc.UpdateTaskRequest.newBuilder().setTask(task).build()));
+
+        assertEquals(Status.Code.INVALID_ARGUMENT, error.getStatus().getCode());
+        var saved = assertInstanceOf(TaskGraph.class, repository.findById(UUID.fromString(taskId)).orElseThrow());
+        assertEquals(1, saved.getCondition().size());
+    }
+
+    @Test
+    void solveGraphTaskWithoutStoredConditionsReturnsFailedPrecondition() {
+        String taskId = UUID.randomUUID().toString();
+        createGraphTask(taskId, UUID.randomUUID().toString(), UUID.randomUUID().toString(), "Выполняется");
+        var task = assertInstanceOf(TaskGraph.class, repository.findById(UUID.fromString(taskId)).orElseThrow());
+        task.setCondition(null);
+        repository.saveAndFlush(task);
+        var solution = TaskOuterClass.Solution.newBuilder()
+                .setId(UUID.randomUUID().toString())
+                .setTaskId(taskId)
+                .setAuthorId(UUID.randomUUID().toString())
+                .setSolutionGraph(TaskOuterClass.SolutionGraph.newBuilder()
+                        .addGraphs(graph(UUID.randomUUID().toString(), "vertex")))
+                .build();
+
+        var error = assertThrows(StatusRuntimeException.class, () -> client.solveTask(
+                TaskGrpc.SolveTaskRequest.newBuilder().setSolution(solution).build()));
+
+        assertEquals(Status.Code.FAILED_PRECONDITION, error.getStatus().getCode());
+        assertFalse(solutionRepository.existsById(UUID.fromString(solution.getId())));
     }
 
     @Test
@@ -369,6 +438,10 @@ class TaskGrpcIntegrationTest {
         String taskId = UUID.randomUUID().toString();
         String requestedGraphId = UUID.randomUUID().toString();
         String savedGraphId = UUID.randomUUID().toString();
+        String pluginId = UUID.randomUUID().toString();
+        when(pluginGrpcService.getPluginsByIds(List.of(pluginId))).thenReturn(List.of(
+                PluginOuterClass.Plugin.newBuilder().setId(pluginId)
+                        .setGraphType(PluginOuterClass.GraphType.DIRECT).build()));
         var savedGraph = graph(savedGraphId, "saved vertex");
         when(graphGrpcService.createGraph(any())).thenReturn(GraphGrpc.CreateGraphResponse.newBuilder()
                 .setGraph(savedGraph).build());
@@ -382,7 +455,11 @@ class TaskGrpcIntegrationTest {
                 .setTaskGraph(TaskOuterClass.TaskGraph.newBuilder()
                         .setGraph(graph(requestedGraphId, "requested vertex"))
                         .setGraphType(PluginOuterClass.GraphType.ANY)
-                        .setRule(TaskOuterClass.Rule.newBuilder()))
+                        .setRule(TaskOuterClass.Rule.newBuilder())
+                        .addCondition(TaskOuterClass.PluginInfo.newBuilder()
+                                .setPluginId(pluginId)
+                                .setValue("Выполняется")
+                                .setPluginType(TaskOuterClass.PluginType.GRAPH_PROPERTY)))
                 .build();
         var created = client.createTask(TaskGrpc.CreateTaskRequest.newBuilder().setTask(request).build()).getTask();
 

@@ -57,7 +57,10 @@ public class CreateTaskOperation {
         if (taskGraph.getConditionList().isEmpty()) {
             throw new BusinessException(Status.INVALID_ARGUMENT, "У задачи не установлены условия");
         }
-//        checkPlugins(pluginIds, taskGraph.getGraphType()); // TODO: Подумать
+        var pluginIds = taskGraph.getConditionList().stream()
+                .map(TaskOuterClass.PluginInfo::getPluginId)
+                .toList();
+        checkPlugins(pluginIds);
         var taskEntity = taskMapper.toTaskGraph(task);
         if (taskGraph.hasGraph()) {
             var savedGraph = graphGrpcService.createGraph(taskGraph.getGraph()).getGraph();
@@ -71,14 +74,14 @@ public class CreateTaskOperation {
 
     private CreateTaskResponse createTaskImplementation(TaskOuterClass.Task task) {
         var taskImplement = task.getTaskImplementation(); // TODO: добавление графов для задачи
-        checkPlugins(List.of(taskImplement.getPluginId()), null);
+        checkPlugins(List.of(taskImplement.getPluginId()));
         var taskEntity = taskMapper.toTaskImplementation(task);
         taskRepository.save(taskEntity);
         return CreateTaskResponse.newBuilder()
                 .setTask(task).build();
     }
 
-    public void checkPlugins(List<String> pluginIds, PluginOuterClass.GraphType graphType) {
+    public void checkPlugins(List<String> pluginIds) {
         var pluginsMap = pluginGrpcService.getPluginsByIds(pluginIds)
                 .stream().collect(Collectors.toMap(
                         PluginOuterClass.Plugin::getId,
@@ -89,12 +92,6 @@ public class CreateTaskOperation {
                     if (!pluginsMap.containsKey(pluginId)) {
                         log.warn("Error while creating task. There is no plugin with id: '{}'", pluginId);
                         throw new BusinessException(Status.INVALID_ARGUMENT, "Плагин с id: %s не найден".formatted(pluginId));
-                    }
-                    var plugin = pluginsMap.get(pluginId);
-                    if (graphType != null && !plugin.getGraphType().equals(graphType)) {
-                        log.warn("Error while creating taskGraph. GraphType is incorrect in plugin '{}'", pluginId);
-                        throw new BusinessException(Status.INVALID_ARGUMENT,
-                                "Плагин c id: %s имеет не корректный тип графа".formatted(pluginId));
                     }
                 }
         );
