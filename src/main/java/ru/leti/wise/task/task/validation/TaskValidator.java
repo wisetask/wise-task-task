@@ -14,18 +14,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class TaskValidator{
     private final ForbiddenWordsRepository forbiddenWordsRepository;
-    private static final Pattern FORBIDDEN_CHARS_PATTERN = Pattern.compile("[$#^<>\\\\~`|]");
 
     public void checkFieldTask(String taskField){
         if (taskField == null || taskField.isBlank()){
-            return;
+            throw new BusinessException(Status.INVALID_ARGUMENT, "Пустые названия или задачи не поддерживаются");
         }
-
-        if (FORBIDDEN_CHARS_PATTERN.matcher(taskField).find()){
-            log.warn("Task field is not valid: '{}'", taskField);
-            throw new BusinessException(Status.INVALID_ARGUMENT, "В названии или описании задачи содержатся недопустимые символы $#^<>~`|");
-        }
-
         if (forbiddenWordsRepository.doesMatchAnyWord(taskField)){
             log.warn("Task field uses forbidden words: '{}'", taskField);
             throw new BusinessException(Status.INVALID_ARGUMENT, "Поле названия или описания использует запрещенное слово");
