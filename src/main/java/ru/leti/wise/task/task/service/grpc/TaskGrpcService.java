@@ -17,6 +17,7 @@ import ru.leti.wise.task.task.helper.LogInterceptor;
 import ru.leti.wise.task.task.logic.*;
 
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @Slf4j
 @Observed
@@ -38,6 +39,7 @@ public class TaskGrpcService extends TaskServiceImplBase {
     private final GetCatalogsOperation getCatalogsOperation;
     private final GetCatalogOperation getCatalogOperation;
     private final UpdateCatalogOperation updateCatalogOperation;
+    private final AddTaskToCatalogOperation addTaskToCatalogOperation;
 
     @Override
     public void getTask(TaskGrpc.GetTaskRequest request, StreamObserver<TaskGrpc.GetTaskResponse> responseObserver) {
@@ -122,6 +124,11 @@ public class TaskGrpcService extends TaskServiceImplBase {
     public void getAllCatalogs(Empty request, StreamObserver<TaskGrpc.GetAllCatalogsResponse> responseObserver) {
         responseObserver.onNext(getCatalogsOperation.activate(request));
         responseObserver.onCompleted();
+    }
+
+    @Override
+    public void addTaskToCatalog(TaskGrpc.AddTaskToCatalogRequest request, StreamObserver<TaskGrpc.AddTaskToCatalogResponse> responseObserver){
+
     }
 
     @GrpcAdvice

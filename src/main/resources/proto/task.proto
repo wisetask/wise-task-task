@@ -11,7 +11,7 @@ enum TaskType {
   IMPLEMENTATION = 1;
 }
 
-message Task {
+message Task { // попробуй с другой стороны - где сам эндпоинт, и что он требует?
   string id = 1;
   string name = 2;
   string description = 3;
@@ -19,6 +19,7 @@ message Task {
   TaskType task_type = 5;
   string author_id = 6;
   bool is_public = 7;
+  string catalog_id = 12;
   oneof task_detail {
     TaskImplementation task_implementation = 8;
     TaskGraph task_graph = 9;
@@ -102,10 +103,9 @@ message ImplementationResult {
 message Catalog {
   string id = 1;
   string name = 2;
-  string catalog = 3;
+  string description = 3;
   string author_id = 4;
-  repeated string student_ids = 5;
-  repeated string task_ids = 6;
+  repeated Task tasks = 6;
   google.protobuf.Timestamp created_at = 13;
   google.protobuf.Timestamp updated_at = 14;
 }

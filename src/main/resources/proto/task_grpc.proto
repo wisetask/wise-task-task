@@ -21,6 +21,8 @@
     rpc UpdateCatalog(UpdateCatalogRequest) returns (UpdateCatalogResponse);
     rpc GetCatalog(GetCatalogRequest) returns (GetCatalogResponse);
     rpc GetAllCatalogs(google.protobuf.Empty) returns (GetAllCatalogsResponse);
+    rpc AddTaskToCatalog(AddTaskToCatalogRequest) returns (AddTaskToCatalogResponse);
+    rpc RemoveTaskFromCatalog(RemoveTaskFromCatalogRequest) returns (google.protobuf.Empty);
   }
 
   message TaskFilter {
@@ -136,4 +138,18 @@
 
   message GetTasksByIdsResponse {
     repeated Task tasks = 1;
+  }
+
+  message AddTaskToCatalogRequest {
+    string catalog_id = 1;
+    repeated string task_ids = 2;
+  }
+
+  message AddTaskToCatalogResponse {
+    Catalog catalog = 1;
+  }
+
+  message RemoveTaskFromCatalogRequest {
+    string catalog_id = 1;
+    string task_id = 2;
   }

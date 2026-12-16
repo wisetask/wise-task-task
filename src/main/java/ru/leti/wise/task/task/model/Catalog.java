@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import ru.leti.wise.task.task.model.task.Task;
 
 import java.time.Instant;
 import java.util.List;
@@ -18,18 +19,13 @@ public class Catalog {
 
     private String name;
 
-    private String catalog;
+    private String description;
 
     @Column(name = "author_id")
     private UUID authorId;
 
-    @ElementCollection
-    private List<UUID> studentIds;
-
-    @ElementCollection
-    @CollectionTable(name = "task_catalog", joinColumns = @JoinColumn(name = "catalog_id"))
-    @Column(name = "task_id")
-    private List<UUID> taskIds;
+    @OneToMany(mappedBy = "catalog") // нужно скорректировать таблицы
+    private List<Task> tasks;
 
     @Column(name = "created_at")
     @CreationTimestamp

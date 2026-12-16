@@ -39,6 +39,8 @@ public interface TaskMapper {
     @Mapping(target = "isPublic", source = "task.isPublic")
     @Mapping(target = "createdAt", source = "task.createdAt")
     @Mapping(target = "updatedAt", source = "task.updatedAt")
+    @Mapping(target = "catalogId", source = "task.catalog.id")
+    @Mapping(target = "catalog", ignore = true)
     @Mapping(target = "taskImplementation", ignore = true)
     @Mapping(target = "taskGraph.graph", ignore = true)
     @Mapping(target = "taskGraph.isHiddenMistake", source = "task.isHiddenMistake")
@@ -52,6 +54,18 @@ public interface TaskMapper {
     @Mapping(target = "allFields", ignore = true)
     TaskOuterClass.Task toTaskGraph(TaskGraph task, GraphOuterClass.Graph graph);
 
+    default TaskOuterClass.Task toTask(Task task) {
+        if (task instanceof TaskGraph graphTask) {
+            // если граф недоступен здесь — можно передать null (граф подтянешь в GetCatalogOperation)
+            return toTaskGraph(graphTask, null);
+        }
+        if (task instanceof TaskImplementation implTask) {
+            return toTaskImplementation(implTask);
+        }
+        throw new BusinessException(Status.INTERNAL , "Unknown task type: " + task.getClass());
+    }
+
+
     @AfterMapping
     default void setGraph(
             TaskGraph task,
@@ -63,6 +77,7 @@ public interface TaskMapper {
         }
     }
 
+    @Mapping(target = "catalogId", source = "task.catalog.id")
     @Mapping(target = "taskGraph", ignore = true)
     @Mapping(target = "taskImplementation", source = ".")
     TaskOuterClass.Task toTaskImplementation(TaskImplementation task);
